@@ -58,7 +58,16 @@ import {
   FileText,
   Flag,
 } from "lucide-react";
-import { supabase, type Database } from "@/lib/supabase";
+import {
+  getSupabase,
+  isSupabaseConfigured,
+  type Database,
+} from "@/lib/supabase";
+import {
+  getDefaultSeedTodos,
+  loadLocalTodos,
+  saveLocalTodos,
+} from "@/lib/local-todos";
 import { cn } from "@/lib/utils";
 
 type Todo = Database["public"]["Tables"]["todos"]["Row"];
@@ -135,8 +144,26 @@ export default function TodoApp() {
   }, []);
 
   const loadTodos = async () => {
+    if (!isSupabaseConfigured()) {
+      const { todos: loaded, hadStoredData } = loadLocalTodos();
+      if (!hadStoredData) {
+        const seed = getDefaultSeedTodos();
+        saveLocalTodos(seed);
+        setTodos(seed);
+      } else {
+        setTodos(loaded);
+      }
+      setLoading(false);
+      return;
+    }
+
+    const sb = getSupabase();
+    if (!sb) {
+      setLoading(false);
+      return;
+    }
     try {
-      const { data, error } = await supabase
+      const { data, error } = await sb
         .from("todos")
         .select("*")
         .order("created_at", { ascending: false });
@@ -145,40 +172,51 @@ export default function TodoApp() {
       setTodos((data ?? []).map((row) => normalizeRow(row as Record<string, unknown>)));
     } catch (error) {
       console.error("Error loading todos:", error);
-      toast.error("Failed to load todos. Using demo mode.");
-      const now = new Date().toISOString();
-      setTodos([
-        {
-          id: "1",
-          task: "Set up Supabase project",
-          is_complete: false,
-          created_at: now,
-          details: null,
-          priority: 2,
-          due_at: null,
-        },
-        {
-          id: "2",
-          task: "Connect to your database",
-          is_complete: false,
-          created_at: now,
-          details: "Run database.sql or the Phase C migration in Supabase.",
-          priority: 1,
-          due_at: null,
-        },
-      ]);
+      toast.error("Failed to load todos from Supabase.");
+      setTodos([]);
     } finally {
       setLoading(false);
     }
   };
+
+  const newLocalTodoId = () =>
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : String(Date.now());
 
   const addTodo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTask.trim()) return;
 
     setAdding(true);
+    if (!isSupabaseConfigured()) {
+      const newTodo: Todo = {
+        id: newLocalTodoId(),
+        task: newTask.trim(),
+        is_complete: false,
+        created_at: new Date().toISOString(),
+        details: null,
+        priority: 1,
+        due_at: null,
+      };
+      setTodos((prev) => {
+        const next = [newTodo, ...prev];
+        saveLocalTodos(next);
+        return next;
+      });
+      setNewTask("");
+      toast.success("Todo added!");
+      setAdding(false);
+      return;
+    }
+
+    const sb = getSupabase();
+    if (!sb) {
+      setAdding(false);
+      return;
+    }
     try {
-      const { data, error } = await supabase
+      const { data, error } = await sb
         .from("todos")
         .insert([{ task: newTask.trim() }])
         .select();
@@ -192,26 +230,29 @@ export default function TodoApp() {
       }
     } catch (error) {
       console.error("Error adding todo:", error);
-      const newTodo: Todo = {
-        id: String(Date.now()),
-        task: newTask.trim(),
-        is_complete: false,
-        created_at: new Date().toISOString(),
-        details: null,
-        priority: 1,
-        due_at: null,
-      };
-      setTodos((prev) => [newTodo, ...prev]);
-      setNewTask("");
-      toast.success("Todo added! (Demo mode)");
+      toast.error("Could not add todo.");
     } finally {
       setAdding(false);
     }
   };
 
   const toggleTodo = async (id: string, is_complete: boolean) => {
+    if (!isSupabaseConfigured()) {
+      setTodos((prev) => {
+        const next = prev.map((todo) =>
+          todo.id === id ? { ...todo, is_complete: !is_complete } : todo
+        );
+        saveLocalTodos(next);
+        return next;
+      });
+      toast.success(is_complete ? "Todo marked as active" : "Todo completed!");
+      return;
+    }
+
+    const sb = getSupabase();
+    if (!sb) return;
     try {
-      const { error } = await supabase
+      const { error } = await sb
         .from("todos")
         .update({ is_complete: !is_complete })
         .eq("id", id);
@@ -226,20 +267,25 @@ export default function TodoApp() {
       toast.success(is_complete ? "Todo marked as active" : "Todo completed!");
     } catch (error) {
       console.error("Error updating todo:", error);
-      setTodos((prev) =>
-        prev.map((todo) =>
-          todo.id === id ? { ...todo, is_complete: !is_complete } : todo
-        )
-      );
-      toast.success(
-        is_complete ? "Todo marked as active! (Demo)" : "Todo completed! (Demo)"
-      );
+      toast.error("Could not update todo.");
     }
   };
 
   const deleteTodo = async (id: string) => {
+    if (!isSupabaseConfigured()) {
+      setTodos((prev) => {
+        const next = prev.filter((todo) => todo.id !== id);
+        saveLocalTodos(next);
+        return next;
+      });
+      toast.success("Todo deleted!");
+      return;
+    }
+
+    const sb = getSupabase();
+    if (!sb) return;
     try {
-      const { error } = await supabase.from("todos").delete().eq("id", id);
+      const { error } = await sb.from("todos").delete().eq("id", id);
 
       if (error) throw error;
 
@@ -247,15 +293,32 @@ export default function TodoApp() {
       toast.success("Todo deleted!");
     } catch (error) {
       console.error("Error deleting todo:", error);
-      setTodos((prev) => prev.filter((todo) => todo.id !== id));
-      toast.success("Todo deleted! (Demo mode)");
+      toast.error("Could not delete todo.");
     }
   };
 
   const clearCompleted = async () => {
     setClearing(true);
+    if (!isSupabaseConfigured()) {
+      setTodos((prev) => {
+        const next = prev.filter((t) => !t.is_complete);
+        saveLocalTodos(next);
+        return next;
+      });
+      toast.success("Completed tasks cleared.");
+      setClearing(false);
+      setClearDialogOpen(false);
+      return;
+    }
+
+    const sb = getSupabase();
+    if (!sb) {
+      setClearing(false);
+      setClearDialogOpen(false);
+      return;
+    }
     try {
-      const { error } = await supabase
+      const { error } = await sb
         .from("todos")
         .delete()
         .eq("is_complete", true);
@@ -266,8 +329,7 @@ export default function TodoApp() {
       toast.success("Completed tasks cleared.");
     } catch (error) {
       console.error("Error clearing completed:", error);
-      setTodos((prev) => prev.filter((t) => !t.is_complete));
-      toast.success("Completed tasks cleared. (Demo mode)");
+      toast.error("Could not clear completed tasks.");
     } finally {
       setClearing(false);
       setClearDialogOpen(false);
@@ -275,8 +337,19 @@ export default function TodoApp() {
   };
 
   const updatePriority = async (id: string, priority: number) => {
+    if (!isSupabaseConfigured()) {
+      setTodos((prev) => {
+        const next = prev.map((t) => (t.id === id ? { ...t, priority } : t));
+        saveLocalTodos(next);
+        return next;
+      });
+      return;
+    }
+
+    const sb = getSupabase();
+    if (!sb) return;
     try {
-      const { error } = await supabase
+      const { error } = await sb
         .from("todos")
         .update({ priority })
         .eq("id", id);
@@ -288,16 +361,25 @@ export default function TodoApp() {
       );
     } catch (error) {
       console.error("Error updating priority:", error);
-      setTodos((prev) =>
-        prev.map((t) => (t.id === id ? { ...t, priority } : t))
-      );
-      toast.success("Priority updated (Demo mode)");
+      toast.error("Could not update priority.");
     }
   };
 
   const updateDueAt = async (id: string, due_at: string | null) => {
+    if (!isSupabaseConfigured()) {
+      setTodos((prev) => {
+        const next = prev.map((t) => (t.id === id ? { ...t, due_at } : t));
+        saveLocalTodos(next);
+        return next;
+      });
+      toast.success(due_at ? "Due date updated" : "Due date cleared");
+      return;
+    }
+
+    const sb = getSupabase();
+    if (!sb) return;
     try {
-      const { error } = await supabase
+      const { error } = await sb
         .from("todos")
         .update({ due_at })
         .eq("id", id);
@@ -310,10 +392,7 @@ export default function TodoApp() {
       toast.success(due_at ? "Due date updated" : "Due date cleared");
     } catch (error) {
       console.error("Error updating due date:", error);
-      setTodos((prev) =>
-        prev.map((t) => (t.id === id ? { ...t, due_at } : t))
-      );
-      toast.success(due_at ? "Due date updated (Demo)" : "Due date cleared (Demo)");
+      toast.error("Could not update due date.");
     }
   };
 
@@ -323,12 +402,27 @@ export default function TodoApp() {
       toast.error("Task cannot be empty");
       return;
     }
+    if (!isSupabaseConfigured()) {
+      setTodos((p) => {
+        const next = p.map((t) => (t.id === id ? { ...t, task: trimmed } : t));
+        saveLocalTodos(next);
+        return next;
+      });
+      toast.success("Task updated");
+      return;
+    }
+
     const prevTodos = todos;
     setTodos((p) =>
       p.map((t) => (t.id === id ? { ...t, task: trimmed } : t))
     );
+    const sb = getSupabase();
+    if (!sb) {
+      setTodos(prevTodos);
+      return;
+    }
     try {
-      const { error } = await supabase
+      const { error } = await sb
         .from("todos")
         .update({ task: trimmed })
         .eq("id", id);
@@ -351,8 +445,22 @@ export default function TodoApp() {
     if (!detailsTodoId) return;
     const id = detailsTodoId;
     const value = detailsDraft.trim() ? detailsDraft.trim() : null;
+
+    if (!isSupabaseConfigured()) {
+      setTodos((prev) => {
+        const next = prev.map((t) => (t.id === id ? { ...t, details: value } : t));
+        saveLocalTodos(next);
+        return next;
+      });
+      toast.success("Notes saved");
+      setDetailsTodoId(null);
+      return;
+    }
+
+    const sb = getSupabase();
+    if (!sb) return;
     try {
-      const { error } = await supabase
+      const { error } = await sb
         .from("todos")
         .update({ details: value })
         .eq("id", id);
@@ -366,11 +474,7 @@ export default function TodoApp() {
       setDetailsTodoId(null);
     } catch (error) {
       console.error("Error saving details:", error);
-      setTodos((prev) =>
-        prev.map((t) => (t.id === id ? { ...t, details: value } : t))
-      );
-      toast.success("Notes saved (Demo mode)");
-      setDetailsTodoId(null);
+      toast.error("Could not save notes.");
     }
   };
 
@@ -432,20 +536,36 @@ export default function TodoApp() {
     <TooltipProvider delayDuration={400}>
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
       <div className="container max-w-4xl mx-auto px-4 py-8">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-light tracking-tight mb-2 sm:text-5xl">
+        <div className="mb-8 text-center">
+          <h1 className="mb-2 text-4xl font-light tracking-tight sm:text-5xl">
             <span className="bg-gradient-to-r from-primary via-primary/80 to-primary/60 bg-clip-text text-transparent">
               TBD
             </span>
             <span className="text-foreground"> - To Be Done</span>
           </h1>
-          <p className="mx-auto max-w-md text-muted-foreground text-lg leading-snug">
+          <p className="mx-auto max-w-md text-lg leading-snug text-muted-foreground">
             Your tasks, priorities, and deadlines in one clear view—so you always
             know what to tackle next.
           </p>
+          {!isSupabaseConfigured() ? (
+            <p
+              role="status"
+              className="mx-auto mt-4 max-w-lg rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-center text-sm text-muted-foreground">
+              Running locally—tasks stay in this browser. Add{" "}
+              <code className="rounded bg-muted px-1 py-0.5 text-xs">
+                NEXT_PUBLIC_SUPABASE_URL
+              </code>{" "}
+              and{" "}
+              <code className="rounded bg-muted px-1 py-0.5 text-xs">
+                NEXT_PUBLIC_SUPABASE_ANON_KEY
+              </code>{" "}
+              to <code className="rounded bg-muted px-1 py-0.5 text-xs">.env.local</code> to sync
+              with Supabase.
+            </p>
+          ) : null}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
+        <div className="grid grid-cols-1 gap-3 mb-6 md:grid-cols-3">
           <Card className="text-center">
             <CardContent className="pt-4 pb-4">
               <div className="text-2xl font-bold text-primary">{stats.total}</div>

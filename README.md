@@ -11,7 +11,7 @@ A modern, full-stack todo application built with Next.js, Supabase, and Tailwind
 - 🌙 **Dark Mode Support** - Built-in dark/light mode toggle
 - 📊 **Task Statistics** - Track total, active, and completed tasks
 - 🔍 **Smart Filtering** - View all, active, or completed tasks
-- 💾 **Demo Mode** - Works offline with local storage fallback
+- 💾 **Local-first** - Runs without Supabase by default (`localStorage`); add env vars for cloud sync
 - ⚡ **Lightning Fast** - Built with Next.js 15 and React 19
 
 ## 🚀 Quick Start
@@ -24,7 +24,11 @@ cd nextjs-supabase-todo
 bun install
 ```
 
-### 2. Set up Supabase
+### 2. Run locally without Supabase (optional)
+
+You can skip Supabase entirely: install dependencies, run `bun dev` or `npm run dev`, and open the app. Tasks are stored in your browser until you clear site data.
+
+### 3. Set up Supabase (optional, for cloud sync)
 
 1. Go to [supabase.com](https://supabase.com) and create a new project
 2. In the SQL editor, run this query to create the todos table:
@@ -40,20 +44,20 @@ CREATE TABLE todos (
 
 3. Get your project URL and API key from Settings > API
 
-### 3. Configure Environment Variables
+### 4. Configure environment variables (for Supabase)
 
 1. Copy the example environment file:
 ```bash
 cp .env.local.example .env.local
 ```
 
-2. Edit `.env.local` and add your Supabase credentials:
+2. Either **leave both variables empty** to keep local-only mode, or **edit `.env.local`** and add your Supabase credentials:
 ```env
 NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 ```
 
-### 4. Run the Development Server
+### 5. Run the development server
 
 ```bash
 bun dev
@@ -72,7 +76,8 @@ nextjs-supabase-todo/
 ├── components/
 │   └── ui/               # shadcn/ui components
 ├── lib/
-│   ├── supabase.ts       # Supabase client & types
+│   ├── supabase.ts       # Supabase client (when configured) & types
+│   ├── local-todos.ts    # Browser persistence for local-only mode
 │   └── utils.ts          # Utility functions
 ├── .env.local.example    # Environment variables template
 └── README.md             # This file
