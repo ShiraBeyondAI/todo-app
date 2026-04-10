@@ -1,21 +1,18 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
+import { Poppins } from "next/font/google";
 import "./globals.css";
 
-const interSans = Inter({
-  variable: "--font-inter-sans",
+const poppins = Poppins({
+  variable: "--font-poppins",
   subsets: ["latin"],
-});
-
-const playfairDisplay = Playfair_Display({
-  variable: "--font-playfair-display",
-  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "TODO APP by x0lg0n",
-  description: "TODO APP by x0lg0n, Built with ❤️ using Next.js and Supabase",
+  title: "TBD - To Be Done",
+  description:
+    "Your tasks, priorities, and deadlines in one clear view—so you always know what to tackle next.",
 };
 
 export default function RootLayout({
@@ -26,7 +23,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${interSans.variable} ${playfairDisplay.variable} antialiased`}>
+        className={`${poppins.variable} antialiased`}>
         {children}
         <Analytics />
       </body>
