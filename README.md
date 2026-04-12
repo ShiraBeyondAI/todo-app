@@ -1,175 +1,155 @@
-# Full-Stack Todo App with Next.js and Supabase
+# TBD – To Be Done
 
-A modern, full-stack todo application built with Next.js, Supabase, and Tailwind CSS. Features real-time updates, beautiful UI, and complete CRUD operations.
+A simple task list you can run on your own computer: add tasks, set **priorities (P1–P3)**, **due dates**, and **notes**. By default nothing is sent to the cloud—your list is stored in your browser until you optionally connect **Supabase** for sync.
 
-## ✨ Features
-
-- 📝 **Full CRUD Operations** - Create, read, update, and delete todos
-- 🔄 **Real-time Updates** - Changes sync across all connected clients
-- 🎨 **Beautiful UI** - Modern design with Tailwind CSS and shadcn/ui
-- 📱 **Responsive Design** - Works perfectly on desktop and mobile
-- 🌙 **Dark Mode Support** - Built-in dark/light mode toggle
-- 📊 **Task Statistics** - Track total, active, and completed tasks
-- 🔍 **Smart Filtering** - View all, active, or completed tasks
-- 💾 **Local-first** - Runs without Supabase by default (`localStorage`); add env vars for cloud sync
-- ⚡ **Lightning Fast** - Built with Next.js 15 and React 19
-
-## 🚀 Quick Start
-
-### 1. Clone and Install
-
-```bash
-git clone <your-repo-url>
-cd nextjs-supabase-todo
-bun install
-```
-
-### 2. Run locally without Supabase (optional)
-
-You can skip Supabase entirely: install dependencies, run `bun dev` or `npm run dev`, and open the app. Tasks are stored in your browser until you clear site data.
-
-### 3. Set up Supabase (optional, for cloud sync)
-
-1. Go to [supabase.com](https://supabase.com) and create a new project
-2. In the SQL editor, run this query to create the todos table:
-
-```sql
-CREATE TABLE todos (
-  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-  task TEXT NOT NULL,
-  is_complete BOOLEAN DEFAULT FALSE,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-```
-
-3. Get your project URL and API key from Settings > API
-
-### 4. Configure environment variables (for Supabase)
-
-1. Copy the example environment file:
-```bash
-cp .env.local.example .env.local
-```
-
-2. Either **leave both variables empty** to keep local-only mode, or **edit `.env.local`** and add your Supabase credentials:
-```env
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-```
-
-### 5. Run the development server
-
-```bash
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) to see your todo app!
-
-## 🏗️ Project Structure
-
-```
-nextjs-supabase-todo/
-├── app/
-│   ├── globals.css       # Tailwind configuration
-│   ├── layout.tsx        # Root layout
-│   └── page.tsx          # Main todo app page
-├── components/
-│   └── ui/               # shadcn/ui components
-├── lib/
-│   ├── supabase.ts       # Supabase client (when configured) & types
-│   ├── local-todos.ts    # Browser persistence for local-only mode
-│   └── utils.ts          # Utility functions
-├── .env.local.example    # Environment variables template
-└── README.md             # This file
-```
-
-## 🎯 Key Technologies
-
-- **[Next.js 15](https://nextjs.org)** - React framework with App Router
-- **[Supabase](https://supabase.com)** - Backend-as-a-Service with PostgreSQL
-- **[Tailwind CSS](https://tailwindcss.com)** - Utility-first CSS framework
-- **[shadcn/ui](https://ui.shadcn.com)** - Beautiful, accessible UI components
-- **[TypeScript](https://typescriptlang.org)** - Type-safe JavaScript
-- **[Bun](https://bun.sh)** - Fast JavaScript runtime and package manager
-
-## 🔧 Customization
-
-### Database Schema
-
-The app uses a simple `todos` table with these fields:
-- `id` (UUID) - Primary key
-- `task` (TEXT) - The todo text
-- `is_complete` (BOOLEAN) - Completion status
-- `created_at` (TIMESTAMP) - Creation timestamp
-
-### Styling
-
-The app uses Tailwind CSS with a custom design system. Key files:
-- `app/globals.css` - Color scheme and design tokens
-- `components/ui/` - Reusable UI components
-
-### Adding Features
-
-The app is designed to be easily extensible. Some ideas:
-- **User Authentication** - Add Supabase Auth
-- **Categories/Tags** - Organize todos by category
-- **Due Dates** - Add deadline tracking
-- **Priorities** - High/medium/low priority levels
-- **Collaboration** - Share todos with others
-
-## 📝 API Reference
-
-The app uses Supabase's auto-generated REST API:
-
-```typescript
-// Get all todos
-const { data } = await supabase
-  .from('todos')
-  .select('*')
-  .order('created_at', { ascending: false })
-
-// Add a new todo
-const { data } = await supabase
-  .from('todos')
-  .insert([{ task: 'New task' }])
-  .select()
-
-// Update a todo
-const { data } = await supabase
-  .from('todos')
-  .update({ is_complete: true })
-  .eq('id', todoId)
-
-// Delete a todo
-const { data } = await supabase
-  .from('todos')
-  .delete()
-  .eq('id', todoId)
-```
-
-## 🤝 Contributing
-
-Contributions are welcome! Here's how to get started:
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/amazing-feature`
-3. Make your changes
-4. Commit: `git commit -m 'Add amazing feature'`
-5. Push: `git push origin feature/amazing-feature`
-6. Open a Pull Request
-
-## 📄 License
-
-This project is open source and available under the [MIT License](LICENSE).
-
-## 🙋‍♂️ Support
-
-If you have any questions or run into issues:
-
-1. Check the [Supabase Documentation](https://supabase.com/docs)
-2. Review the [Next.js Documentation](https://nextjs.org/docs)
-3. Open an issue in this repository
+This README is written for a **first-time install** (for example during a **Claude Code** workshop). You do not need to be a full-time developer to get the app running.
 
 ---
 
-**Built with ❤️ using Next.js and Supabase**
+## What you need on your computer
+
+- **Git** (to download the project), or download the repo as a ZIP from GitHub and unzip it.
+- **Node.js** (LTS recommended). Open Terminal (Mac) or PowerShell / Command Prompt (Windows) and run:
+
+```bash
+node -v
+```
+
+If you see a version number (for example `v20.x` or `v22.x`), you are ready.
+
+- **Optional:** [Bun](https://bun.sh) if your team prefers it—you can use `bun` instead of `npm` in the commands below.
+
+---
+
+## Run the app in a few minutes (no cloud account required)
+
+**You do not need Supabase** to try the app. Data is saved in your browser on this machine.
+
+1. **Get the code**
+
+   ```bash
+   git clone https://github.com/ranerez1/todo-app.git
+   cd todo-app
+   ```
+
+   If you cloned into a different folder name, `cd` into that folder instead.
+
+2. **Install dependencies**
+
+   ```bash
+   npm install
+   ```
+
+   If you use Bun: `bun install`
+
+3. **Start the dev server**
+
+   ```bash
+   npm run dev
+   ```
+
+   Or: `bun dev`
+
+4. **Open the app** in your browser: [http://localhost:3000](http://localhost:3000)
+
+---
+
+## What you should see
+
+- A short **“Running locally”** note at the top (that is expected when you have not added cloud keys).
+- A couple of **starter tasks** you can edit, complete, or delete.
+- Your list **stays after you refresh the page** (same browser, same computer). Clearing site data for localhost will remove it.
+
+---
+
+## Optional: connect Supabase (cloud sync)
+
+Use this when you want tasks stored in a database (for example for a shared demo or backup).
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. In the Supabase dashboard, open **SQL** → **New query**.
+3. Run the SQL from this repo’s **`database.sql`** file (it creates the `todos` table and matches the app’s fields).  
+   If you already have an older `todos` table, use **`database-migration-phase-c.sql`** instead to add missing columns.
+4. Go to **Settings** → **API** and copy the **Project URL** and **anon public** key.
+5. In the project folder, copy the env template and edit it:
+
+   ```bash
+   cp .env.local.example .env.local
+   ```
+
+   Set **`NEXT_PUBLIC_SUPABASE_URL`** and **`NEXT_PUBLIC_SUPABASE_ANON_KEY`** in **`.env.local`**, then restart **`npm run dev`**.
+
+If these variables are missing or wrong, the app **still runs in local-only mode** using browser storage.
+
+---
+
+## Claude Code workshop ideas
+
+This repo is a small, readable **Next.js** app. In Claude Code you might ask:
+
+- “Explain what `app/page.tsx` does in plain language.”
+- “Where does the app save tasks when Supabase is not configured?”
+- “What would we change to add a new field to every task?”
+
+Official **Claude Code** documentation: [https://docs.anthropic.com/en/docs/claude-code](https://docs.anthropic.com/en/docs/claude-code)
+
+---
+
+## Troubleshooting
+
+| Issue | What to try |
+|--------|-------------|
+| **Port 3000 is already in use** | Stop the other app using that port, or run `npx next dev -p 3001` and open [http://localhost:3001](http://localhost:3001). |
+| **`npm install` errors** | Delete the **`node_modules`** folder and run **`npm install`** again. Make sure Node.js is LTS. |
+| **Blank page or errors** | Check the terminal where `npm run dev` is running for error messages. Confirm you ran commands from the project root (the folder that contains **`package.json`**). |
+| **Supabase not working** | Confirm **`.env.local`** has both URL and anon key, no extra quotes, then restart the dev server. You can always fall back to local-only mode by clearing those variables. |
+
+---
+
+## For developers
+
+### What’s in the box
+
+- Priorities, due dates, notes, filters, clear completed, local-first storage, optional Supabase when env is set.
+- Stack (short): Next.js, React, TypeScript, Tailwind, shadcn/ui, optional Supabase.
+
+### Project layout
+
+```
+todo-app/
+├── app/
+│   ├── globals.css
+│   ├── layout.tsx
+│   └── page.tsx          # Main UI and todo logic
+├── components/ui/        # shadcn/ui components
+├── lib/
+│   ├── supabase.ts       # Client when cloud is configured + types
+│   ├── local-todos.ts    # Browser persistence for local-only mode
+│   └── utils.ts
+├── database.sql
+├── database-migration-phase-c.sql
+├── .env.local.example
+└── README.md
+```
+
+### Supabase API (when configured)
+
+The app uses the generated REST API, for example:
+
+```typescript
+const sb = getSupabase();
+if (!sb) return;
+const { data } = await sb.from("todos").select("*").order("created_at", { ascending: false });
+```
+
+See `app/page.tsx` and `lib/supabase.ts` for the full pattern.
+
+### License
+
+This project is open source under the [MIT License](LICENSE).
+
+### Support
+
+- [Supabase docs](https://supabase.com/docs)  
+- [Next.js docs](https://nextjs.org/docs)  
+- Issues: open one in this repository if something is wrong with the project itself.
